@@ -1,6 +1,6 @@
 # Electrician Work Tracker — OneDrive mini web app
 
-This is a small dashboard for the `Plan Electrician.xlsx` workbook. It reads the current workbook directly from a OneDrive sharing link. It does **not** import or store a workbook copy in the website. The backend downloads the workbook into memory when refreshing and parses its first visible worksheet.
+This is a small dashboard for the `Plan Electrician.xlsx` workbook in **Personal OneDrive**. It reads the current workbook from a OneDrive sharing link. It does **not** import or store a workbook copy in the website. The backend downloads the workbook into memory when refreshing and parses its first visible worksheet. The Personal OneDrive connector resolves short `1drv.ms` links, tries the direct download route first, follows approved Microsoft file-host redirects (including `microsoftpersonalcontent.com`), and keeps the older OneDrive API route only as a final fallback.
 
 ## Workbook columns
 
@@ -32,8 +32,9 @@ Use the complete project folder/repository containing:
 1. Open the workbook in OneDrive.
 2. Choose **Share** → **Link settings**.
 3. Select **Anyone with the link** and **Can view**.
-4. Ensure downloading is allowed (Block download off).
+4. In the link settings, make sure **Block download** is off if that option is shown.
 5. Apply settings and copy the link.
+6. Test the copied link in a private/incognito browser window that is not signed in to Microsoft. It must let you download the `.xlsx` file, not only open the Excel web viewer.
 
 An Anyone link allows anyone holding it to view the workbook. Do not use it for confidential data. An organization-only or sign-in-required link needs Microsoft sign-in and Microsoft Graph permissions, which are not part of this simple connector.
 
@@ -91,8 +92,8 @@ After connecting, the browser asks the backend for the latest workbook every 30 
 ## Troubleshooting
 
 - **HTTP 405 on Connect:** the full backend was not deployed, or the site is hosted on a static-only service. Deploy this entire project to Vercel (or run it with `npm start`); do not deploy the standalone HTML file.
-- **HTTP 401 / sign-in required:** the sharing link is not anonymous. Create an Anyone link or implement Microsoft sign-in with Graph.
-- **HTML instead of Excel:** the link did not provide the `.xlsx` download. Check that downloading is allowed and that this is a workbook share link.
+- **HTTP 401 / sign-in required:** the connector now tries Personal OneDrive direct-download routes before the legacy API. Some newer Personal OneDrive links still return an interactive sign-in page instead of anonymous file bytes. First test the link in a private/incognito window. If it opens only for a signed-in account, a Microsoft account OAuth connector (Microsoft identity platform + Graph) is required; changing the view permission alone will not make the server's anonymous download work.
+- **HTML instead of Excel:** OneDrive returned its web viewer rather than the `.xlsx` download. Check that downloading is allowed and that the link opens the file without sign-in in a private/incognito window.
 - **Missing columns:** check that the first visible sheet has all eight headers above in row 1.
 - **File too large:** the connector allows up to 30 MB per workbook.
 
@@ -100,5 +101,5 @@ After connecting, the browser asks the backend for the latest workbook every 30 
 
 - The workbook is read-only from this app; it is never modified.
 - The sharing link is stored in the browser's local storage and sent to the backend only when connecting or refreshing.
-- The API only accepts HTTPS OneDrive and SharePoint links and restricts redirect hosts.
+- The API only accepts HTTPS Personal OneDrive links and restricts redirects to approved Microsoft/OneDrive file-host domains.
 - Anyone who can access the dashboard can see the workbook rows returned by the API. Add dashboard authentication before using it with sensitive staff or customer information.

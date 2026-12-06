@@ -50,15 +50,39 @@ Open <http://localhost:3000>, paste the OneDrive sharing link, and press **Conne
 
 You can check that the backend is running by opening <http://localhost:3000/api/data>. It should return a JSON message saying the API is online. That GET is only a health check; the dashboard uses POST to read the workbook.
 
-## 3. Deploy to Vercel
+## 3. Deploy to Vercel (important)
 
-1. Upload the **complete project folder** to a GitHub repository (all files listed above).
-2. In Vercel, import that repository as a new project.
-3. Keep the project root set to the folder containing `package.json`, `api/`, `lib/`, `public/`, and `vercel.json`.
-4. Deploy. Vercel should detect `api/data.js` as a serverless function and serve `public/index.html` as the site.
-5. Open the deployed website, paste the OneDrive view-only sharing link, and connect.
+Vercel must deploy the **project folder itself**. The `api` folder must be directly inside the configured Root Directory—not one level deeper.
 
-After deployment, open `https://YOUR-DOMAIN/api/data`. It should show the API-online JSON message. If that URL returns a platform 404/405 page, the API folder was not deployed or the Vercel project root is pointing at the wrong folder.
+The correct layout is:
+
+```text
+project-root/
+  package.json
+  vercel.json
+  api/
+    data.js
+    health.js
+  lib/
+    workbook.js
+  public/
+    index.html
+```
+
+Steps:
+
+1. Push the contents of this project folder to a GitHub repository. Do not upload only `electrician-dashboard.html` and do not commit `.env`.
+2. In Vercel, import that repository.
+3. In **Project Settings → Build and Deployment**, set **Root Directory** to the folder shown above—the folder containing `package.json` and `api/`. If the repository contains this project inside a subfolder, select that subfolder.
+4. Use **Framework Preset: Other** and leave the Build Command blank (no build step is needed). Keep the Output Directory as `public` (Vercel's default for an Other project when a `public/` folder exists), because `public/index.html` is the dashboard.
+5. Keep the default Install Command (`npm install`) so dependencies listed in the root `package.json` are installed.
+6. Deploy or redeploy after changing the Root Directory.
+7. Open `https://YOUR-DOMAIN/api/health`. It must return JSON with `"success": true` and `"service": "electrician-onedrive-mini"`.
+8. Then open `https://YOUR-DOMAIN/api/data`. A GET request should return the API-online health message. The dashboard uses POST on the same endpoint to read the workbook.
+
+If `/api/health` displays the website HTML, a Vercel 404/405 page, or a platform page instead of JSON, stop there: the function is not deployed at the configured project root. Check Root Directory and redeploy. If `/api/health` works but Connect still returns 405, send the deployed website URL and the HTTP response details so the API route can be diagnosed.
+
+Vercel discovers Node.js functions placed in the root `api/` directory. See the [Vercel Node.js Functions documentation](https://vercel.com/docs/functions/runtimes/node-js).
 
 ## Auto refresh
 

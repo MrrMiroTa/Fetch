@@ -103,3 +103,26 @@ After connecting, the browser asks the backend for the latest workbook every 30 
 - The sharing link is stored in the browser's local storage and sent to the backend only when connecting or refreshing.
 - The API only accepts HTTPS Personal OneDrive links and restricts redirects to approved Microsoft/OneDrive file-host domains.
 - Anyone who can access the dashboard can see the workbook rows returned by the API. Add dashboard authentication before using it with sensitive staff or customer information.
+
+## Signed-in access with Microsoft Graph (fixes HTTP 401 on Personal links)
+
+Some Personal OneDrive links open in a private window but refuse a server-side anonymous download (HTTP 401). The connector can instead read the file with your own Microsoft account.
+
+1. Go to https://entra.microsoft.com > App registrations > New registration.
+   - Supported account types: **Personal Microsoft accounts only** (or "any directory and personal accounts").
+   - Leave Redirect URI empty.
+2. Open the app > Authentication > **Allow public client flows = Yes** > Save.
+3. API permissions > Add > Microsoft Graph > Delegated > **Files.Read** (and offline_access).
+4. Copy the **Application (client) ID**, then run locally:
+   `MS_CLIENT_ID=<id> node scripts/get-refresh-token.js` (PowerShell: `$env:MS_CLIENT_ID="<id>"; node scripts/get-refresh-token.js`)
+   and sign in with the account that owns the workbook.
+5. In Vercel > Settings > Environment Variables add `MS_CLIENT_ID` and `MS_REFRESH_TOKEN`, then redeploy.
+6. Keep pasting the same OneDrive sharing link in the dashboard. When these variables exist the server uses Graph first and the anonymous routes only as a fallback.
+
+Refresh tokens expire after about 90 days of inactivity; if you see "Microsoft sign-in failed", run the script again and update `MS_REFRESH_TOKEN`.
+
+## Easiest: paste an Embed link (no setup)
+
+1. Open OneDrive (onedrive.live.com), select the workbook, and choose **Embed** in the top menu.
+2. Click **Generate**, then copy only the URL inside `src="..."` (it starts with `https://onedrive.live.com/embed?...`).
+3. Paste that URL into the dashboard. The server rewrites it to the download endpoint.
